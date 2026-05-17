@@ -1,0 +1,27 @@
+{
+  "name": "selenium2playwrightmapper",
+  "version": "0.1.0",
+  "description": "Convert Selenium Java (TestNG + custom BasePage) POM/tests to Playwright TypeScript.",
+  "bin": {
+    "s2p": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "ts-node src/cli.ts",
+    "convert": "ts-node src/cli.ts convert"
+  },
+  "dependencies": {
+    "commander": "^12.1.0",
+    "java-parser": "^2.3.2",
+    "yaml": "^2.5.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.10",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.5.4"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

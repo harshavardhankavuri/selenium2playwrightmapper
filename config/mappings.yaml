@@ -1,0 +1,123 @@
+# selenium2playwrightmapper — default mapping config
+# Tuned for the Harshavardhanchowdary/selenium-framework-java conventions.
+# Edit this file to teach the converter about your BasePage wrapper.
+
+imports:
+  playwright: "import { Page, Locator, expect, test } from '@playwright/test';"
+
+# How to classify an input class. First match wins.
+classKinds:
+  basePage:   { matchSuffix: "BasePage" }
+  baseTest:   { matchSuffix: "BaseTest" }
+  pageObject: { matchSuffix: "Page" }
+  test:       { matchSuffix: "Test" }
+
+# Selenium `By.<factory>(value)` → Playwright locator expression.
+# {value} = the unquoted string literal from the call (already JSON-safe-escaped).
+# {value_raw} = the original expression with quotes preserved (use when you need
+#               to embed it as a JS string verbatim).
+selectors:
+  By.id:              'this.page.locator("#{value}")'
+  By.cssSelector:     'this.page.locator({value_raw})'
+  By.css:             'this.page.locator({value_raw})'
+  By.xpath:           'this.page.locator("xpath={value}")'
+  By.className:       'this.page.locator(".{value}")'
+  By.name:            'this.page.locator("[name=\"{value}\"]")'
+  By.linkText:        'this.page.getByRole("link", { name: {value_raw} })'
+  By.partialLinkText: 'this.page.getByRole("link", { name: new RegExp({value_raw}) })'
+  By.tagName:         'this.page.locator("{value}")'
+
+# Map your BasePage wrapper methods to Playwright equivalents.
+# `args` lists parameter names in order; placeholders inside `emit` are replaced.
+# `dropArg` lists arg names whose values are discarded after capture (e.g. WaitStrategy).
+# Special placeholder {locatorOf:by} resolves a `By` field reference to its `this.<name>` locator.
+methods:
+  click:
+    args: [by, waitStrategy]
+    dropArg: [waitStrategy]
+    emit: "await {locatorOf:by}.click()"
+
+  sendKeys:
+    args: [by, text, waitStrategy]
+    dropArg: [waitStrategy]
+    emit: "await {locatorOf:by}.fill({text})"
+
+  getText:
+    args: [by, waitStrategy]
+    dropArg: [waitStrategy]
+    emit: "await {locatorOf:by}.innerText()"
+
+  # zero-arg helpers
+  getTite:    { args: [], emit: "await this.page.title()" }   # typo preserved
+  getTitle:   { args: [], emit: "await this.page.title()" }
+
+# AssertJ-flavoured custom assertions. Expand as you grow your assertion utility.
+assertions:
+  # placeholders below align with the method-mapping rules above.
+
+# TestNG `Assert.*` static calls → Playwright `expect`.
+testngAssertions:
+  Assert.assertEquals:    { args: [actual, expected], emit: "expect({actual}).toBe({expected})" }
+  Assert.assertNotEquals: { args: [actual, expected], emit: "expect({actual}).not.toBe({expected})" }
+  Assert.assertTrue:      { args: [actual],           emit: "expect({actual}).toBe(true)" }
+  Assert.assertFalse:     { args: [actual],           emit: "expect({actual}).toBe(false)" }
+  Assert.assertNull:      { args: [actual],           emit: "expect({actual}).toBeNull()" }
+  Assert.assertNotNull:   { args: [actual],           emit: "expect({actual}).not.toBeNull()" }
+
+# AssertJ fluent chains — `assertThat(x).fooA().fooB(...).fooC(y)` is unrolled
+# into one `expect(...)` per chained call using these rules.
+assertjChain:
+  isNotNull:           "expect({subject}).not.toBeNull()"
+  isNull:              "expect({subject}).toBeNull()"
+  isEqualTo:           "expect({subject}).toBe({arg0})"
+  isNotEqualTo:        "expect({subject}).not.toBe({arg0})"
+  isTrue:              "expect({subject}).toBe(true)"
+  isFalse:             "expect({subject}).toBe(false)"
+  contains:            "expect({subject}).toContain({arg0})"
+  doesNotContain:      "expect({subject}).not.toContain({arg0})"
+  startsWith:          "expect({subject}).toMatch(new RegExp('^' + {arg0}))"
+  endsWith:            "expect({subject}).toMatch(new RegExp({arg0} + '$'))"
+  hasSize:             "expect({subject}.length).toBe({arg0})"
+  hasSizeGreaterThan:  "expect({subject}.length).toBeGreaterThan({arg0})"
+  hasSizeLessThan:     "expect({subject}.length).toBeLessThan({arg0})"
+  isEmpty:             "expect({subject}).toBe('')"
+  isNotEmpty:          "expect({subject}.length).toBeGreaterThan(0)"
+  isBlank:             "expect({subject}.trim()).toBe('')"
+  isNotBlank:          "expect({subject}.trim().length).toBeGreaterThan(0)"
+  matches:             "expect({subject}).toMatch(new RegExp({arg0}))"
+
+# WaitStrategy tokens → optional pre-call statements. Empty = drop.
+waitStrategy:
+  CLICKABLE: ""
+  PRESENCE:  ""
+  VISIBLE:   ""              # set to "await {locator}.waitFor({ state: 'visible' });" for strict parity
+  NONE:      ""
+
+# Java type → TypeScript type
+types:
+  By:         Locator
+  WebElement: Locator
+  WebDriver:  Page
+  String:     string
+  int:        number
+  long:       number
+  double:     number
+  boolean:    boolean
+  void:       Promise<void>
+  "Map<String, String>": "Record<string, string>"
+
+# Calls/identifiers to strip from method bodies (turned into // comments).
+strip:
+  prefixes:
+    - "ExtentLogger."        # framework reporter — Playwright HTML report covers it
+    - "ExtentReport."
+
+# TestNG → Playwright test fixture mapping
+testFramework:
+  testAnnotation: "Test"
+  beforeEach:     ["BeforeMethod", "BeforeTest"]
+  afterEach:      ["AfterMethod", "AfterTest"]
+  emit:
+    test:       "test('{name}', async ({{ page }}) => {{\n    {body}\n  }});"
+    beforeEach: "test.beforeEach(async ({{ page }}) => {{\n    {body}\n  }});"
+    afterEach:  "test.afterEach(async ({{ page }}) => {{\n    {body}\n  }});"
